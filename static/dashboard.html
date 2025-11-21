@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система учета присутствия v7.0</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container { max-width: 1800px; margin: 0 auto; }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 { color: #667eea; font-size: 2em; }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; }
+        .btn-warning { background: linear-gradient(135deg, #ffc107 0%, #ff9800 100%); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white; }
+        .btn-small { padding: 5px 12px; font-size: 0.85em; }
+
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value { font-size: 2.5em; font-weight: bold; color: #667eea; margin-bottom: 5px; }
+        .stat-label { font-size: 0.95em; color: #666; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .video-container { position: relative; background: #000; border-radius: 10px; overflow: hidden; margin-bottom: 15px; }
+        .video-container img { width: 100%; display: block; }
+
+        .employee-list { max-height: 600px; overflow-y: auto; }
+
+        .employee-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #e1e8ed;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .employee-item:hover { background: #f8f9ff; }
+
+        .employee-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-right: 15px;
+        }
+
+        .employee-info { flex: 1; }
+        .employee-name { font-weight: 600; color: #333; margin-bottom: 3px; }
+
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 0.85em; font-weight: 600; }
+        .status-present { background: #d4edda; color: #155724; }
+        .status-away { background: #fff3cd; color: #856404; }
+        .status-absent { background: #f8d7da; color: #721c24; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 3% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: #000; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 600; color: #333; margin-bottom: 5px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .alert { padding: 15px 20px; border-radius: 8px; margin-bottom: 15px; }
+        .alert-info { background: #d1ecf1; color: #0c5460; }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+
+        .photo-upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+
+        .photo-upload-area:hover { border-color: #764ba2; background: #e3f2fd; }
+        .photo-upload-area.dragover { background: #c5e1a5; border-color: #66bb6a; }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .preview-card {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #ddd;
+            background: #fff;
+        }
+
+        .preview-card img { width: 100%; height: 120px; object-fit: cover; }
+
+        .preview-card .angle-selector {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.85);
+            padding: 3px;
+        }
+
+        .preview-card .angle-selector select {
+            width: 100%;
+            padding: 4px;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.75em;
+        }
+
+        .preview-card .remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .calendar-day {
+            padding: 10px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid #e0e0e0;
+            background: white;
+        }
+
+        .calendar-day.header {
+            font-weight: 600;
+            background: #f5f5f5;
+            cursor: default;
+        }
+
+        .calendar-day.present { background: #d4edda; border-color: #28a745; }
+        .calendar-day.away { background: #fff3cd; border-color: #ffc107; }
+        .calendar-day.absent { background: #f8d7da; border-color: #dc3545; }
+        .calendar-day.selected { border-color: #667eea; box-shadow: 0 0 10px rgba(102, 126, 234, 0.5); }
+        .calendar-day:hover:not(.header) { transform: scale(1.05); }
+
+        .day-history {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .history-event {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .history-event:hover { background: #f0f0f0; }
+
+        .history-event .time { font-weight: 600; color: #667eea; }
+
+        .history-event .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .log-edit-form {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .search-box {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 300px;
+            font-size: 1em;
+            margin-bottom: 15px;
+        }
+
+        #zoneCanvas, #editZoneCanvas {
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            cursor: crosshair;
+            max-width: 100%;
+            display: block;
+        }
+
+        .workspace-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+
+        .workspace-item:hover { border-color: #667eea; background: #f8f9ff; }
+        .workspace-color { width: 40px; height: 40px; border-radius: 8px; margin-right: 15px; }
+
+        .upload-progress {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .upload-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>🎯 Система учета присутствия v7.0</h1>
+                <p style="color: #666; margin-top: 5px;">✨ Улучшенное распознавание + календарь + редактирование логов</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-success" onclick="openAddEmployeeModal()">➕ Добавить сотрудника</button>
+                <button class="btn btn-warning" onclick="openWorkspaceModal()">🗺️ Управление зонами</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="presentCount">0</div>
+                <div class="stat-label">На месте</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="awayCount">0</div>
+                <div class="stat-label">Не на месте</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="absentCount">0</div>
+                <div class="stat-label">Отсутствуют</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgPresence">0ч 0м</div>
+                <div class="stat-label">Среднее время</div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2 class="card-title">📹 Видеопоток</h2>
+                <div class="video-container">
+                    <img src="/video_feed" alt="Видео с камеры">
+                </div>
+                <div class="alert alert-info">
+                    <strong>✅ v7.0 УЛУЧШЕНИЯ:</strong>
+                    <br>• Адаптивные пороги распознавания (изучает историю)
+                    <br>• Расширенный bbox для лучшей детекции затылка
+                    <br>• Кэш распознавания 60 секунд
+                    <br>• Множественные попытки с разными параметрами
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">👥 Сотрудники</h2>
+                <input type="text" class="search-box" id="employeeSearch" placeholder="Поиск..." onkeyup="filterEmployees()">
+                <div class="employee-list" id="employeeList">
+                    <div style="text-align: center; padding: 40px; color: #666;">
+                        <p>Загрузка...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="addEmployeeModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeAddEmployeeModal()">&times;</span>
+            <h2>➕ Добавить нового сотрудника</h2>
+            <form id="addEmployeeForm">
+                <div class="form-group">
+                    <label>ФИО: *</label>
+                    <input type="text" id="newEmployeeName" required>
+                </div>
+                <div class="form-group">
+                    <label>Рабочая зона:</label>
+                    <select id="newEmployeeWorkspace">
+                        <option value="">Не привязан</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Фотографии (перетащите или нажмите): *</label>
+                    <div class="photo-upload-area" id="photoUploadArea">
+                        <p style="font-size: 3em; margin-bottom: 10px;">📷</p>
+                        <p style="color: #666; font-weight: 600;">Перетащите фото сюда или нажмите для выбора</p>
+                        <p style="color: #999; font-size: 0.85em; margin-top: 5px;">Рекомендуется 8-12 фото разных ракурсов</p>
+                        <p style="color: #999; font-size: 0.85em;">Включая лицо, профиль и затылок</p>
+                    </div>
+                    <input type="file" id="newEmployeePhotos" accept="image/*" multiple style="display: none;">
+                </div>
+                <div id="photoPreviewContainer" class="preview-grid"></div>
+                <div id="uploadProgressContainer" style="display: none;">
+                    <div class="upload-progress">
+                        <div class="upload-progress-bar" id="uploadProgressBar">0%</div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success" style="width:100%; margin-top: 15px;">Создать сотрудника</button>
+            </form>
+            <div id="addEmployeeResult" style="margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <div id="employeeDetailModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEmployeeDetailModal()">&times;</span>
+            <h2 id="employeeDetailName">Сотрудник</h2>
+
+            <div style="margin-bottom: 20px;">
+                <strong>Табельный номер:</strong> <span id="detailEmployeeNumber"></span><br>
+                <strong>Текущий статус:</strong> <span id="detailEmployeeStatus"></span>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                <button class="btn btn-primary btn-small" onclick="openEditFromDetail()">✏️ Редактировать</button>
+                <button class="btn btn-success btn-small" onclick="openAddPhotosFromDetail()">📷 Добавить фото</button>
+                <button class="btn btn-danger btn-small" onclick="deleteEmployeeFromDetail()">🗑️ Удалить</button>
+            </div>
+
+            <div class="calendar-header">
+                <h3>📅 История присутствия</h3>
+                <div class="calendar-nav">
+                    <button class="btn btn-small btn-primary" onclick="previousMonth()">◀</button>
+                    <span id="currentMonthYear" style="font-weight: 600; min-width: 150px; text-align: center;"></span>
+                    <button class="btn btn-small btn-primary" onclick="nextMonth()">▶</button>
+                    <button class="btn btn-small btn-success" onclick="loadTodayHistory()">Сегодня</button>
+                </div>
+            </div>
+
+            <div class="calendar-grid" id="calendarGrid"></div>
+
+            <div class="day-history" id="dayHistoryContainer" style="display: none;">
+                <h4 id="selectedDayTitle"></h4>
+                <div id="dayHistoryEvents"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="editEmployeeModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditEmployeeModal()">&times;</span>
+            <h2>✏️ Редактирование сотрудника</h2>
+            <form id="editEmployeeForm">
+                <input type="hidden" id="editEmployeeId">
+                <div class="form-group">
+                    <label>ФИО: *</label>
+                    <input type="text" id="editEmployeeName" required>
+                </div>
+                <div class="form-group">
+                    <label>Должность:</label>
+                    <input type="text" id="editEmployeePosition">
+                </div>
+                <div class="form-group">
+                    <label>Отдел:</label>
+                    <input type="text" id="editEmployeeDepartment">
+                </div>
+                <div class="form-group">
+                    <label>Email:</label>
+                    <input type="email" id="editEmployeeEmail">
+                </div>
+                <div class="form-group">
+                    <label>Рабочая зона:</label>
+                    <select id="editEmployeeWorkspace">
+                        <option value="">Не привязан</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 15px;">💾 Сохранить</button>
+            </form>
+            <div id="editEmployeeResult" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <div id="addPhotosModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeAddPhotosModal()">&times;</span>
+            <h2>📷 Добавить фото</h2>
+            <p style="margin-bottom: 15px;">Добавьте дополнительные фото для улучшения распознавания</p>
+            
+            <div class="photo-upload-area" id="addPhotosUploadArea">
+                <p style="font-size: 3em; margin-bottom: 10px;">📷</p>
+                <p style="color: #666; font-weight: 600;">Перетащите фото сюда</p>
+            </div>
+            <input type="file" id="addPhotosInput" accept="image/*" multiple style="display: none;">
+            
+            <div id="addPhotosPreviewContainer" class="preview-grid"></div>
+            <div id="addPhotosProgressContainer" style="display: none;">
+                <div class="upload-progress">
+                    <div class="upload-progress-bar" id="addPhotosProgressBar">0%</div>
+                </div>
+            </div>
+            
+            <button class="btn btn-success" onclick="uploadAdditionalPhotos()" style="width: 100%; margin-top: 15px;">
+                Загрузить фото
+            </button>
+            <div id="addPhotosResult" style="margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <div id="workspaceModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeWorkspaceModal()">&times;</span>
+            <h2>🗺️ Управление рабочими зонами</h2>
+
+            <button class="btn btn-primary" onclick="loadCameraSnapshot()" style="width: 100%; margin-bottom: 15px;">
+                📸 Создать новую зону
+            </button>
+
+            <canvas id="zoneCanvas" width="640" height="480" style="display: none;"></canvas>
+            
+            <div style="display: none;" id="zoneControls">
+                <button class="btn btn-warning btn-small" onclick="resetZoneDrawing()">🔄 Сбросить</button>
+                <button class="btn btn-success btn-small" onclick="finishZoneDrawing()">✅ Подтвердить зону</button>
+            </div>
+
+            <form id="createWorkspaceForm" style="display: none; margin-top: 20px;">
+                <div class="form-group">
+                    <label>Название зоны: *</label>
+                    <input type="text" id="workspaceName" required>
+                </div>
+                <div class="form-group">
+                    <label>Описание:</label>
+                    <textarea id="workspaceDescription"></textarea>
+                </div>
+                <button type="submit" class="btn btn-success" style="width:100%;">Создать зону</button>
+            </form>
+            <div id="createWorkspaceResult" style="margin-top:10px;"></div>
+
+            <h3 style="margin-top: 30px;">Существующие зоны:</h3>
+            <div id="workspaceList">
+                <p style="text-align: center; color: #666;">Загрузка...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="editWorkspaceModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeEditWorkspaceModal()">&times;</span>
+            <h2>✏️ Редактирование зоны</h2>
+            
+            <canvas id="editZoneCanvas" width="640" height="480" style="display: none;"></canvas>
+            
+            <button class="btn btn-warning" onclick="startEditingZoneBounds()" style="width: 100%; margin-bottom: 15px;">
+                📐 Изменить границы зоны на видео
+            </button>
+
+            <form id="editWorkspaceForm">
+                <input type="hidden" id="editWorkspaceId">
+                <div class="form-group">
+                    <label>Название: *</label>
+                    <input type="text" id="editWorkspaceName" required>
+                </div>
+                <div class="form-group">
+                    <label>Описание:</label>
+                    <textarea id="editWorkspaceDescription"></textarea>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-success" style="flex: 1;">💾 Сохранить</button>
+                    <button type="button" class="btn btn-danger" onclick="deleteWorkspaceFromEdit()" style="flex: 1;">🗑️ Удалить</button>
+                </div>
+            </form>
+            <div id="editWorkspaceResult" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <div id="editLogModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <span class="close" onclick="closeEditLogModal()">&times;</span>
+            <h2>✏️ Редактировать запись</h2>
+            <form id="editLogForm">
+                <input type="hidden" id="editLogId">
+                <div class="form-group">
+                    <label>Статус:</label>
+                    <select id="editLogStatus">
+                        <option value="present">✅ Пришел на место</option>
+                        <option value="away">⚠️ Покинул место</option>
+                        <option value="absent">❌ Вышел</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Время:</label>
+                    <input type="datetime-local" id="editLogTime" required>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-success" style="flex: 1;">💾 Сохранить</button>
+                    <button type="button" class="btn btn-danger" onclick="deleteLog()" style="flex: 1;">🗑️ Удалить</button>
+                </div>
+            </form>
+            <div id="editLogResult" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <script>
+        let allEmployees = [];
+        let currentDetailEmployeeId = null;
+        let canvas, ctx, canvasImage;
+        let editCanvas, editCtx, editCanvasImage;
+        let selectedWorkspaceBox = null;
+        let isDrawing = false;
+        let startX, startY;
+        let photoFiles = [];
+        let additionalPhotoFiles = [];
+        
+        let currentCalendarDate = new Date();
+        let monthHistoryData = {};
+
+        async function loadEmployees() {
+            try {
+                const response = await fetch('/api/status/current');
+                const data = await response.json();
+
+                document.getElementById('presentCount').textContent = data.present_count || 0;
+                document.getElementById('awayCount').textContent = data.away_count || 0;
+                document.getElementById('absentCount').textContent = data.absent_count || 0;
+
+                let totalMinutes = 0;
+                let workingCount = 0;
+
+                data.employees.forEach(emp => {
+                    if (emp.total_present_minutes > 0) {
+                        totalMinutes += emp.total_present_minutes;
+                        workingCount++;
+                    }
+                });
+
+                const avgMinutes = workingCount > 0 ? Math.round(totalMinutes / workingCount) : 0;
+                document.getElementById('avgPresence').textContent = formatDuration(avgMinutes);
+
+                allEmployees = data.employees;
+                renderEmployeesList(allEmployees);
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        function renderEmployeesList(employees) {
+            const listHtml = employees.map(emp => {
+                const initials = emp.employee_name.split(' ').map(n => n[0]).join('');
+                const statusClass = `status-${emp.status}`;
+                const statusText = {
+                    'present': '✓ На месте',
+                    'away': '○ Не на месте',
+                    'absent': '✗ Отсутствует'
+                }[emp.status] || emp.status;
+
+                return `
+                    <div class="employee-item" onclick="openEmployeeDetail(${emp.employee_id})">
+                        <div class="employee-avatar">${initials}</div>
+                        <div class="employee-info">
+                            <div class="employee-name">${emp.employee_name}</div>
+                            <div style="color: #999; font-size: 0.85em;">№${emp.employee_number}</div>
+                        </div>
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('employeeList').innerHTML = listHtml ||
+                '<p style="text-align:center;padding:40px;color:#666;">Нет сотрудников</p>';
+        }
+
+        function filterEmployees() {
+            const searchTerm = document.getElementById('employeeSearch').value.toLowerCase();
+            const filtered = allEmployees.filter(emp =>
+                emp.employee_name.toLowerCase().includes(searchTerm) ||
+                emp.employee_number.toLowerCase().includes(searchTerm)
+            );
+            renderEmployeesList(filtered);
+        }
+
+        async function openEmployeeDetail(employeeId) {
+            currentDetailEmployeeId = employeeId;
+            try {
+                const response = await fetch(`/api/employees/${employeeId}`);
+                const employee = await response.json();
+
+                document.getElementById('employeeDetailName').textContent = employee.name;
+                document.getElementById('detailEmployeeNumber').textContent = employee.employee_number;
+                
+                const empStatus = allEmployees.find(e => e.employee_id === employeeId);
+                const statusText = empStatus ? {
+                    'present': '🟢 В зоне',
+                    'away': '🟡 В кадре, вне зоны',
+                    'absent': '🔴 Отсутствует'
+                }[empStatus.status] : '⚪ Неизвестно';
+                document.getElementById('detailEmployeeStatus').textContent = statusText;
+
+                currentCalendarDate = new Date();
+                await loadCalendar();
+
+                document.getElementById('employeeDetailModal').style.display = 'block';
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        function closeEmployeeDetailModal() {
+            document.getElementById('employeeDetailModal').style.display = 'none';
+            currentDetailEmployeeId = null;
+            monthHistoryData = {};
+        }
+
+        async function loadCalendar() {
+            const year = currentCalendarDate.getFullYear();
+            const month = currentCalendarDate.getMonth();
+            
+            document.getElementById('currentMonthYear').textContent = 
+                currentCalendarDate.toLocaleDateString('ru-RU', { year: 'numeric', month: 'long' });
+
+            await loadMonthHistory(year, month);
+
+            renderCalendar(year, month);
+        }
+
+        async function loadMonthHistory(year, month) {
+            if (!currentDetailEmployeeId) return;
+
+            const startDate = new Date(year, month, 1);
+            const endDate = new Date(year, month + 1, 0);
+
+            try {
+                const response = await fetch(
+                    `/api/presence-logs?employee_id=${currentDetailEmployeeId}&start_date=${startDate.toISOString()}&end_date=${endDate.toISOString()}`
+                );
+                const logs = await response.json();
+
+                monthHistoryData = {};
+                logs.forEach(log => {
+                    const date = new Date(log.timestamp);
+                    const dayKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                    
+                    if (!monthHistoryData[dayKey]) {
+                        monthHistoryData[dayKey] = [];
+                    }
+                    monthHistoryData[dayKey].push(log);
+                });
+            } catch (error) {
+                console.error('Ошибка загрузки истории:', error);
+            }
+        }
+
+        function renderCalendar(year, month) {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+            weekDays.forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'calendar-day header';
+                header.textContent = day;
+                grid.appendChild(header);
+            });
+
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            
+            let startOffset = firstDay.getDay() - 1;
+            if (startOffset < 0) startOffset = 6;
+
+            for (let i = 0; i < startOffset; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'calendar-day';
+                grid.appendChild(empty);
+            }
+
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const dayKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayCell = document.createElement('div');
+                dayCell.className = 'calendar-day';
+                
+                const dayLogs = monthHistoryData[dayKey] || [];
+                
+                if (dayLogs.length > 0) {
+                    const hasPresent = dayLogs.some(l => l.status === 'present');
+                    const hasAway = dayLogs.some(l => l.status === 'away');
+                    
+                    if (hasPresent) {
+                        dayCell.classList.add('present');
+                    } else if (hasAway) {
+                        dayCell.classList.add('away');
+                    } else {
+                        dayCell.classList.add('absent');
+                    }
+                }
+
+                dayCell.innerHTML = `
+                    <div style="font-weight: 600;">${day}</div>
+                    <div style="font-size: 0.7em; color: #666;">${dayLogs.length} событий</div>
+                `;
+
+                dayCell.onclick = () => selectDay(dayKey);
+                grid.appendChild(dayCell);
+            }
+        }
+
+        async function selectDay(dayKey) {
+            document.querySelectorAll('.calendar-day.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+
+            event.target.closest('.calendar-day').classList.add('selected');
+
+            const logs = monthHistoryData[dayKey] || [];
+            
+            const container = document.getElementById('dayHistoryContainer');
+            const title = document.getElementById('selectedDayTitle');
+            const eventsDiv = document.getElementById('dayHistoryEvents');
+
+            if (logs.length === 0) {
+                container.style.display = 'block';
+                title.textContent = `📅 ${formatDate(dayKey)}: Активности не было`;
+                eventsDiv.innerHTML = '';
+                return;
+            }
+
+            title.textContent = `📅 ${formatDate(dayKey)} — ${logs.length} событий`;
+
+            let firstArrival = null;
+            let lastDeparture = null;
+
+            const eventsHtml = logs.map((log, index) => {
+                const time = new Date(log.timestamp).toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+                const statusText = {
+                    'present': '✅ Пришел на рабочее место',
+                    'away': '⚠️ Покинул рабочее место',
+                    'absent': '❌ Вышел из помещения'
+                }[log.status] || log.status;
+
+                const statusClass = `status-${log.status}`;
+                const method = log.method === 'face' ? '👤 Лицо' : '🚶 Тело';
+                const confidence = log.confidence ? ` (${(log.confidence * 100).toFixed(0)}%)` : '';
+
+                if (log.status === 'present' && !firstArrival) {
+                    firstArrival = time;
+                }
+                if (log.status === 'absent') {
+                    lastDeparture = time;
+                }
+
+                return `
+                    <div class="history-event">
+                        <div>
+                            <div class="time">${time}</div>
+                            <div style="color: #666; font-size: 0.85em;">${method}${confidence}</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span class="status-badge ${statusClass}">${statusText}</span>
+                            <div class="actions">
+                                <button class="btn btn-small btn-warning" onclick="editLog(${log.id}, '${log.status}', '${log.timestamp}')" title="Редактировать">✏️</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            let summaryHtml = '';
+            if (firstArrival) {
+                summaryHtml += `<p style="margin-bottom: 10px;"><strong>⏰ Первый приход:</strong> ${firstArrival}</p>`;
+            }
+            if (lastDeparture) {
+                summaryHtml += `<p style="margin-bottom: 10px;"><strong>🚪 Последний уход:</strong> ${lastDeparture}</p>`;
+            }
+
+            eventsDiv.innerHTML = summaryHtml + eventsHtml;
+            container.style.display = 'block';
+        }
+
+        function previousMonth() {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+            loadCalendar();
+        }
+
+        function nextMonth() {
+            currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+            loadCalendar();
+        }
+
+        function loadTodayHistory() {
+            currentCalendarDate = new Date();
+            loadCalendar();
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            return date.toLocaleDateString('ru-RU', options);
+        }
+
+        function editLog(logId, status, timestamp) {
+            document.getElementById('editLogId').value = logId;
+            document.getElementById('editLogStatus').value = status;
+            
+            const date = new Date(timestamp);
+            const localDateTime = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            document.getElementById('editLogTime').value = localDateTime;
+
+            document.getElementById('editLogModal').style.display = 'block';
+        }
+
+        function closeEditLogModal() {
+            document.getElementById('editLogModal').style.display = 'none';
+        }
+
+        document.getElementById('editLogForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const logId = document.getElementById('editLogId').value;
+            const status = document.getElementById('editLogStatus').value;
+            const time = document.getElementById('editLogTime').value;
+            const resultDiv = document.getElementById('editLogResult');
+
+            resultDiv.innerHTML = '<div class="alert alert-info">Сохранение...</div>';
+
+            try {
+                const resp = await fetch(`/api/presence-logs/${logId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        status: status,
+                        timestamp: new Date(time).toISOString()
+                    })
+                });
+
+                if (!resp.ok) throw new Error('Ошибка обновления');
+
+                resultDiv.innerHTML = '<div class="alert alert-success">✅ Запись обновлена!</div>';
+                
+                setTimeout(() => {
+                    closeEditLogModal();
+                    loadCalendar();
+                }, 1000);
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-error">❌ Ошибка: ${error.message}</div>`;
+            }
+        });
+
+        async function deleteLog() {
+            if (!confirm('Удалить эту запись?')) return;
+
+            const logId = document.getElementById('editLogId').value;
+            const resultDiv = document.getElementById('editLogResult');
+
+            try {
+                const resp = await fetch(`/api/presence-logs/${logId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!resp.ok) throw new Error('Ошибка удаления');
+
+                resultDiv.innerHTML = '<div class="alert alert-success">✅ Запись удалена!</div>';
+                
+                setTimeout(() => {
+                    closeEditLogModal();
+                    loadCalendar();
+                }, 1000);
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-error">❌ Ошибка: ${error.message}</div>`;
+            }
+        }
+
+        function openEditFromDetail() {
+            closeEmployeeDetailModal();
+            openEditEmployeeModal(currentDetailEmployeeId);
+        }
+
+        async function deleteEmployeeFromDetail() {
+            if (!confirm('Вы уверены, что хотите удалить этого сотрудника?')) return;
+
+            try {
+                const resp = await fetch(`/api/employees/${currentDetailEmployeeId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!resp.ok) throw new Error('Ошибка удаления');
+
+                await fetch('/api/reload-data', { method: 'POST' });
+                closeEmployeeDetailModal();
+                loadEmployees();
+                alert('✅ Сотрудник успешно удален');
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            }
+        }
+
+        async function openAddEmployeeModal() {
+            await loadWorkspacesForSelect('newEmployeeWorkspace');
+            document.getElementById('addEmployeeModal').style.display = 'block';
+            document.getElementById('addEmployeeForm').reset();
+            document.getElementById('photoPreviewContainer').innerHTML = '';
+            document.getElementById('addEmployeeResult').innerHTML = '';
+            document.getElementById('uploadProgressContainer').style.display = 'none';
+            photoFiles = [];
+            setupPhotoUpload();
+        }
+
+        function closeAddEmployeeModal() {
+            document.getElementById('addEmployeeModal').style.display = 'none';
+            photoFiles = [];
+        }
+
+        function setupPhotoUpload() {
+            const uploadArea = document.getElementById('photoUploadArea');
+            const fileInput = document.getElementById('newEmployeePhotos');
+
+            uploadArea.onclick = () => fileInput.click();
+
+            fileInput.onchange = (e) => {
+                handleFiles(e.target.files);
+            };
+
+            uploadArea.ondragover = (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            };
+
+            uploadArea.ondragleave = () => {
+                uploadArea.classList.remove('dragover');
+            };
+
+            uploadArea.ondrop = (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            };
+        }
+
+        function handleFiles(files) {
+            for (let file of files) {
+                if (file.type.startsWith('image/')) {
+                    photoFiles.push(file);
+                }
+            }
+            renderPhotoPreview();
+        }
+
+        function renderPhotoPreview() {
+            const container = document.getElementById('photoPreviewContainer');
+            container.innerHTML = '';
+
+            const angles = [
+                { value: 'front', label: '👤 Анфас' },
+                { value: 'left', label: '👈 Левый' },
+                { value: 'right', label: '👉 Правый' },
+                { value: 'back', label: '🔙 Затылок' },
+                { value: 'top', label: '⬆️ Сверху' }
+            ];
+
+            photoFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const card = document.createElement('div');
+                    card.className = 'preview-card';
+                    
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'remove-btn';
+                    removeBtn.innerHTML = '×';
+                    removeBtn.onclick = (ev) => {
+                        ev.stopPropagation();
+                        photoFiles.splice(index, 1);
+                        renderPhotoPreview();
+                    };
+
+                    const angleSelector = document.createElement('div');
+                    angleSelector.className = 'angle-selector';
+                    
+                    const select = document.createElement('select');
+                    select.dataset.index = index;
+                    angles.forEach(angle => {
+                        const option = document.createElement('option');
+                        option.value = angle.value;
+                        option.textContent = angle.label;
+                        select.appendChild(option);
+                    });
+                    
+                    if (index < 3) select.value = 'front';
+                    else if (index < 5) select.value = 'left';
+                    else if (index < 7) select.value = 'right';
+                    else select.value = 'back';
+
+                    angleSelector.appendChild(select);
+                    card.appendChild(img);
+                    card.appendChild(removeBtn);
+                    card.appendChild(angleSelector);
+                    container.appendChild(card);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            const uploadArea = document.getElementById('photoUploadArea');
+            if (photoFiles.length > 0) {
+                uploadArea.innerHTML = `
+                    <p style="font-size: 2em; margin-bottom: 5px;">✅</p>
+                    <p style="color: #28a745; font-weight: 600;">${photoFiles.length} фото выбрано</p>
+                    <p style="color: #999; font-size: 0.85em;">Нажмите для добавления еще</p>
+                `;
+            }
+        }
+
+        document.getElementById('addEmployeeForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const name = document.getElementById('newEmployeeName').value.trim();
+            const workspaceId = document.getElementById('newEmployeeWorkspace').value;
+            const resultDiv = document.getElementById('addEmployeeResult');
+            const progressContainer = document.getElementById('uploadProgressContainer');
+            const progressBar = document.getElementById('uploadProgressBar');
+
+            if (!name) {
+                resultDiv.innerHTML = '<div class="alert alert-error">Введите имя сотрудника</div>';
+                return;
+            }
+
+            if (photoFiles.length === 0) {
+                resultDiv.innerHTML = '<div class="alert alert-error">Загрузите хотя бы одно фото</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="alert alert-info">Создание сотрудника...</div>';
+
+            let employeeId;
+            try {
+                const empData = { name };
+                if (workspaceId) empData.workspace_id = parseInt(workspaceId);
+
+                const resp = await fetch('/api/employees', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(empData)
+                });
+
+                if (!resp.ok) throw new Error('Ошибка создания');
+                const data = await resp.json();
+                employeeId = data.id;
+            } catch (err) {
+                resultDiv.innerHTML = '<div class="alert alert-error">Ошибка создания: ' + err.message + '</div>';
+                return;
+            }
+
+            progressContainer.style.display = 'block';
+            resultDiv.innerHTML = '<div class="alert alert-info">Загрузка фотографий...</div>';
+
+            let successCount = 0;
+            let faceCount = 0;
+            let bodyCount = 0;
+
+            const angleSelects = document.querySelectorAll('#photoPreviewContainer select');
+
+            for (let i = 0; i < photoFiles.length; i++) {
+                const formData = new FormData();
+                formData.append('file', photoFiles[i]);
+                formData.append('employee_id', employeeId);
+                formData.append('angle', angleSelects[i] ? angleSelects[i].value : 'front');
+                formData.append('quality_threshold', '0.3');
+
+                try {
+                    const resp = await fetch('/api/embedding', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await resp.json();
+                    if (data.success) {
+                        successCount++;
+                        if (data.has_face) faceCount++;
+                        if (data.has_body) bodyCount++;
+                    }
+                    const percent = Math.round(((i + 1) / photoFiles.length) * 100);
+                    progressBar.style.width = percent + '%';
+                    progressBar.textContent = `${percent}% (${i + 1}/${photoFiles.length})`;
+                } catch (err) {
+                    console.error('Ошибка:', err);
+                }
+            }
+
+            await fetch('/api/reload-data', { method: 'POST' });
+            
+            progressContainer.style.display = 'none';
+
+            if (successCount > 0) {
+                resultDiv.innerHTML = `<div class="alert alert-success">
+                    ✅ Сотрудник создан!<br>
+                    👤 Face эмбеддингов: ${faceCount}<br>
+                    🚶 Body эмбеддингов: ${bodyCount}<br>
+                    📊 Успешно загружено: ${successCount}/${photoFiles.length}
+                </div>`;
+                setTimeout(() => {
+                    closeAddEmployeeModal();
+                    loadEmployees();
+                }, 2500);
+            } else {
+                resultDiv.innerHTML = '<div class="alert alert-error">Ошибка загрузки фото</div>';
+            }
+        });
+
+        function openAddPhotosFromDetail() {
+            document.getElementById('addPhotosModal').style.display = 'block';
+            document.getElementById('addPhotosPreviewContainer').innerHTML = '';
+            document.getElementById('addPhotosResult').innerHTML = '';
+            document.getElementById('addPhotosProgressContainer').style.display = 'none';
+            additionalPhotoFiles = [];
+            setupAdditionalPhotoUpload();
+        }
+
+        function closeAddPhotosModal() {
+            document.getElementById('addPhotosModal').style.display = 'none';
+            additionalPhotoFiles = [];
+        }
+
+        function setupAdditionalPhotoUpload() {
+            const uploadArea = document.getElementById('addPhotosUploadArea');
+            const fileInput = document.getElementById('addPhotosInput');
+
+            uploadArea.onclick = () => fileInput.click();
+
+            fileInput.onchange = (e) => {
+                handleAdditionalFiles(e.target.files);
+            };
+
+            uploadArea.ondragover = (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            };
+
+            uploadArea.ondragleave = () => {
+                uploadArea.classList.remove('dragover');
+            };
+
+            uploadArea.ondrop = (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                handleAdditionalFiles(e.dataTransfer.files);
+            };
+        }
+
+        function handleAdditionalFiles(files) {
+            for (let file of files) {
+                if (file.type.startsWith('image/')) {
+                    additionalPhotoFiles.push(file);
+                }
+            }
+            renderAdditionalPhotoPreview();
+        }
+
+        function renderAdditionalPhotoPreview() {
+            const container = document.getElementById('addPhotosPreviewContainer');
+            container.innerHTML = '';
+
+            const angles = [
+                { value: 'front', label: '👤 Анфас' },
+                { value: 'left', label: '👈 Левый' },
+                { value: 'right', label: '👉 Правый' },
+                { value: 'back', label: '🔙 Затылок' },
+                { value: 'top', label: '⬆️ Сверху' }
+            ];
+
+            additionalPhotoFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const card = document.createElement('div');
+                    card.className = 'preview-card';
+                    
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'remove-btn';
+                    removeBtn.innerHTML = '×';
+                    removeBtn.onclick = (ev) => {
+                        ev.stopPropagation();
+                        additionalPhotoFiles.splice(index, 1);
+                        renderAdditionalPhotoPreview();
+                    };
+
+                    const angleSelector = document.createElement('div');
+                    angleSelector.className = 'angle-selector';
+                    
+                    const select = document.createElement('select');
+                    select.dataset.index = index;
+                    angles.forEach(angle => {
+                        const option = document.createElement('option');
+                        option.value = angle.value;
+                        option.textContent = angle.label;
+                        select.appendChild(option);
+                    });
+
+                    angleSelector.appendChild(select);
+                    card.appendChild(img);
+                    card.appendChild(removeBtn);
+                    card.appendChild(angleSelector);
+                    container.appendChild(card);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            const uploadArea = document.getElementById('addPhotosUploadArea');
+            if (additionalPhotoFiles.length > 0) {
+                uploadArea.innerHTML = `
+                    <p style="font-size: 2em;">✅</p>
+                    <p style="color: #28a745; font-weight: 600;">${additionalPhotoFiles.length} фото</p>
+                `;
+            }
+        }
+
+        async function uploadAdditionalPhotos() {
+            if (additionalPhotoFiles.length === 0) {
+                alert('Выберите фото');
+                return;
+            }
+
+            const resultDiv = document.getElementById('addPhotosResult');
+            const progressContainer = document.getElementById('addPhotosProgressContainer');
+            const progressBar = document.getElementById('addPhotosProgressBar');
+
+            progressContainer.style.display = 'block';
+            resultDiv.innerHTML = '<div class="alert alert-info">Загрузка...</div>';
+
+            let successCount = 0;
+            let faceCount = 0;
+            let bodyCount = 0;
+
+            const angleSelects = document.querySelectorAll('#addPhotosPreviewContainer select');
+
+            for (let i = 0; i < additionalPhotoFiles.length; i++) {
+                const formData = new FormData();
+                formData.append('file', additionalPhotoFiles[i]);
+                formData.append('employee_id', currentDetailEmployeeId);
+                formData.append('angle', angleSelects[i] ? angleSelects[i].value : 'front');
+                formData.append('quality_threshold', '0.3');
+
+                try {
+                    const resp = await fetch('/api/embedding', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await resp.json();
+                    if (data.success) {
+                        successCount++;
+                        if (data.has_face) faceCount++;
+                        if (data.has_body) bodyCount++;
+                    }
+
+                    const percent = Math.round(((i + 1) / additionalPhotoFiles.length) * 100);
+                    progressBar.style.width = percent + '%';
+                    progressBar.textContent = `${percent}%`;
+                } catch (err) {
+                    console.error('Ошибка:', err);
+                }
+            }
+
+            await fetch('/api/reload-data', { method: 'POST' });
+            
+            progressContainer.style.display = 'none';
+            resultDiv.innerHTML = `<div class="alert alert-success">
+                ✅ Загружено: ${successCount}/${additionalPhotoFiles.length}<br>
+                👤 Face: ${faceCount} | 🚶 Body: ${bodyCount}
+            </div>`;
+
+            setTimeout(() => {
+                closeAddPhotosModal();
+            }, 2000);
+        }
+
+        async function openEditEmployeeModal(employeeId) {
+            try {
+                const response = await fetch(`/api/employees/${employeeId}`);
+                const employee = await response.json();
+
+                document.getElementById('editEmployeeId').value = employee.id;
+                document.getElementById('editEmployeeName').value = employee.name;
+                document.getElementById('editEmployeePosition').value = employee.position || '';
+                document.getElementById('editEmployeeDepartment').value = employee.department || '';
+                document.getElementById('editEmployeeEmail').value = employee.email || '';
+
+                await loadWorkspacesForSelect('editEmployeeWorkspace', employee.workspace_id);
+
+                document.getElementById('editEmployeeModal').style.display = 'block';
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        function closeEditEmployeeModal() {
+            document.getElementById('editEmployeeModal').style.display = 'none';
+        }
+
+        document.getElementById('editEmployeeForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const employeeId = document.getElementById('editEmployeeId').value;
+            const name = document.getElementById('editEmployeeName').value.trim();
+            const position = document.getElementById('editEmployeePosition').value.trim();
+            const department = document.getElementById('editEmployeeDepartment').value.trim();
+            const email = document.getElementById('editEmployeeEmail').value.trim();
+            const workspaceId = document.getElementById('editEmployeeWorkspace').value;
+            const resultDiv = document.getElementById('editEmployeeResult');
+
+            resultDiv.innerHTML = '<div class="alert alert-info">Сохранение...</div>';
+
+            try {
+                const updateData = { name, position, department, email };
+                if (workspaceId) {
+                    updateData.workspace_id = parseInt(workspaceId);
+                } else {
+                    updateData.workspace_id = null;
+                }
+
+                const resp = await fetch(`/api/employees/${employeeId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updateData)
+                });
+
+                if (!resp.ok) throw new Error('Ошибка обновления');
+
+                await fetch('/api/reload-data', { method: 'POST' });
+                loadEmployees();
+
+                resultDiv.innerHTML = '<div class="alert alert-success">✅ Данные обновлены!</div>';
+                setTimeout(() => closeEditEmployeeModal(), 1500);
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-error">Ошибка: ${error.message}</div>`;
+            }
+        });
+
+        async function openWorkspaceModal() {
+            await loadWorkspacesList();
+            document.getElementById('workspaceModal').style.display = 'block';
+        }
+
+        function closeWorkspaceModal() {
+            document.getElementById('workspaceModal').style.display = 'none';
+        }
+
+        async function loadCameraSnapshot() {
+            try {
+                const response = await fetch('/api/camera/snapshot');
+                const blob = await response.blob();
+                const img = new Image();
+
+                img.onload = function () {
+                    canvas = document.getElementById('zoneCanvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    canvas.style.display = 'block';
+
+                    ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    canvasImage = img;
+
+                    setupCanvasDrawing();
+                    document.getElementById('zoneControls').style.display = 'flex';
+                };
+
+                img.src = URL.createObjectURL(blob);
+            } catch (error) {
+                alert('Ошибка загрузки снимка: ' + error.message);
+            }
+        }
+
+        function setupCanvasDrawing() {
+            canvas.addEventListener('mousedown', (e) => {
+                isDrawing = true;
+                const rect = canvas.getBoundingClientRect();
+                startX = e.clientX - rect.left;
+                startY = e.clientY - rect.top;
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDrawing) return;
+
+                const rect = canvas.getBoundingClientRect();
+                const currentX = e.clientX - rect.left;
+                const currentY = e.clientY - rect.top;
+
+                ctx.drawImage(canvasImage, 0, 0);
+                ctx.strokeStyle = '#00FF00';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(startX, startY, currentX - startX, currentY - startY);
+                ctx.fillStyle = 'rgba(0, 255, 0, 0.2)';
+                ctx.fillRect(startX, startY, currentX - startX, currentY - startY);
+            });
+
+            canvas.addEventListener('mouseup', (e) => {
+                if (!isDrawing) return;
+                isDrawing = false;
+
+                const rect = canvas.getBoundingClientRect();
+                const endX = e.clientX - rect.left;
+                const endY = e.clientY - rect.top;
+
+                const x = Math.min(startX, endX);
+                const y = Math.min(startY, endY);
+                const width = Math.abs(endX - startX);
+                const height = Math.abs(endY - startY);
+
+                selectedWorkspaceBox = { x, y, width, height };
+            });
+        }
+
+        function resetZoneDrawing() {
+            if (canvas && canvasImage) {
+                ctx.drawImage(canvasImage, 0, 0);
+                selectedWorkspaceBox = null;
+            }
+        }
+
+        function finishZoneDrawing() {
+            if (!selectedWorkspaceBox) {
+                alert('Выделите зону на изображении');
+                return;
+            }
+            document.getElementById('createWorkspaceForm').style.display = 'block';
+        }
+
+        document.getElementById('createWorkspaceForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            if (!selectedWorkspaceBox) {
+                alert('Выделите зону на изображении');
+                return;
+            }
+
+            const name = document.getElementById('workspaceName').value.trim();
+            const description = document.getElementById('workspaceDescription').value.trim();
+            const resultDiv = document.getElementById('createWorkspaceResult');
+
+            resultDiv.innerHTML = '<div class="alert alert-info">Создание зоны...</div>';
+
+            try {
+                const resp = await fetch('/api/workspaces', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name,
+                        description,
+                        bbox_x: Math.round(selectedWorkspaceBox.x),
+                        bbox_y: Math.round(selectedWorkspaceBox.y),
+                        bbox_width: Math.round(selectedWorkspaceBox.width),
+                        bbox_height: Math.round(selectedWorkspaceBox.height),
+                        color: '#00FF00'
+                    })
+                });
+
+                if (!resp.ok) throw new Error('Ошибка создания');
+
+                resultDiv.innerHTML = '<div class="alert alert-success">✅ Зона создана!</div>';
+
+                await fetch('/api/reload-data', { method: 'POST' });
+                loadWorkspacesList();
+
+                document.getElementById('createWorkspaceForm').reset();
+                selectedWorkspaceBox = null;
+                document.getElementById('zoneCanvas').style.display = 'none';
+                document.getElementById('zoneControls').style.display = 'none';
+                document.getElementById('createWorkspaceForm').style.display = 'none';
+
+                setTimeout(() => {
+                    resultDiv.innerHTML = '';
+                }, 2000);
+            } catch (error) {
+                resultDiv.innerHTML = '<div class="alert alert-error">Ошибка: ' + error.message + '</div>';
+            }
+        });
+
+        async function loadWorkspacesList() {
+            try {
+                const response = await fetch('/api/workspaces');
+                const workspaces = await response.json();
+
+                const listHtml = workspaces.map(ws => `
+                    <div class="workspace-item">
+                        <div class="workspace-color" style="background: ${ws.color};"></div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 600; margin-bottom: 5px;">${ws.name}</div>
+                            <div style="color: #666; font-size: 0.9em;">
+                                Координаты: (${ws.bbox_x}, ${ws.bbox_y}) | Размер: ${ws.bbox_width}×${ws.bbox_height}px
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:5px;">
+                            <button class="btn btn-warning btn-small" onclick="editWorkspace(${ws.id})">✏️</button>
+                            <button class="btn btn-danger btn-small" onclick="deleteWorkspace(${ws.id})">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('workspaceList').innerHTML = listHtml ||
+                    '<p style="text-align:center;color:#666;">Зоны не созданы</p>';
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        async function editWorkspace(workspaceId) {
+            try {
+                const response = await fetch(`/api/workspaces/${workspaceId}`);
+                const workspace = await response.json();
+
+                document.getElementById('editWorkspaceId').value = workspace.id;
+                document.getElementById('editWorkspaceName').value = workspace.name;
+                document.getElementById('editWorkspaceDescription').value = workspace.description || '';
+
+                window.currentWorkspaceCoords = {
+                    x: workspace.bbox_x,
+                    y: workspace.bbox_y,
+                    width: workspace.bbox_width,
+                    height: workspace.bbox_height
+                };
+
+                document.getElementById('editWorkspaceModal').style.display = 'block';
+            } catch (error) {
+                alert('Ошибка загрузки зоны');
+            }
+        }
+
+        async function startEditingZoneBounds() {
+            try {
+                const response = await fetch('/api/camera/snapshot');
+                const blob = await response.blob();
+                const img = new Image();
+
+                img.onload = function () {
+                    editCanvas = document.getElementById('editZoneCanvas');
+                    editCanvas.width = img.width;
+                    editCanvas.height = img.height;
+                    editCanvas.style.display = 'block';
+
+                    editCtx = editCanvas.getContext('2d');
+                    editCtx.drawImage(img, 0, 0);
+                    editCanvasImage = img;
+
+                    const coords = window.currentWorkspaceCoords;
+                    if (coords) {
+                        editCtx.strokeStyle = '#FF0000';
+                        editCtx.lineWidth = 3;
+                        editCtx.strokeRect(coords.x, coords.y, coords.width, coords.height);
+                        editCtx.fillStyle = 'rgba(255, 0, 0, 0.2)';
+                        editCtx.fillRect(coords.x, coords.y, coords.width, coords.height);
+                    }
+
+                    setupEditCanvasDrawing();
+                };
+
+                img.src = URL.createObjectURL(blob);
+            } catch (error) {
+                alert('Ошибка загрузки снимка');
+            }
+        }
+
+        function setupEditCanvasDrawing() {
+            let editIsDrawing = false;
+            let editStartX, editStartY;
+
+            editCanvas.addEventListener('mousedown', (e) => {
+                editIsDrawing = true;
+                const rect = editCanvas.getBoundingClientRect();
+                editStartX = e.clientX - rect.left;
+                editStartY = e.clientY - rect.top;
+            });
+
+            editCanvas.addEventListener('mousemove', (e) => {
+                if (!editIsDrawing) return;
+
+                const rect = editCanvas.getBoundingClientRect();
+                const currentX = e.clientX - rect.left;
+                const currentY = e.clientY - rect.top;
+
+                editCtx.drawImage(editCanvasImage, 0, 0);
+                editCtx.strokeStyle = '#00FF00';
+                editCtx.lineWidth = 3;
+                editCtx.strokeRect(editStartX, editStartY, currentX - editStartX, currentY - editStartY);
+                editCtx.fillStyle = 'rgba(0, 255, 0, 0.2)';
+                editCtx.fillRect(editStartX, editStartY, currentX - editStartX, currentY - editStartY);
+            });
+
+            editCanvas.addEventListener('mouseup', (e) => {
+                if (!editIsDrawing) return;
+                editIsDrawing = false;
+
+                const rect = editCanvas.getBoundingClientRect();
+                const endX = e.clientX - rect.left;
+                const endY = e.clientY - rect.top;
+
+                const x = Math.min(editStartX, endX);
+                const y = Math.min(editStartY, endY);
+                const width = Math.abs(endX - editStartX);
+                const height = Math.abs(endY - editStartY);
+
+                window.currentWorkspaceCoords = { x, y, width, height };
+                alert('✅ Новые границы зоны установлены');
+            });
+        }
+
+        function closeEditWorkspaceModal() {
+            document.getElementById('editWorkspaceModal').style.display = 'none';
+            document.getElementById('editZoneCanvas').style.display = 'none';
+        }
+
+        document.getElementById('editWorkspaceForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const workspaceId = document.getElementById('editWorkspaceId').value;
+            const name = document.getElementById('editWorkspaceName').value.trim();
+            const description = document.getElementById('editWorkspaceDescription').value.trim();
+            const resultDiv = document.getElementById('editWorkspaceResult');
+
+            resultDiv.innerHTML = '<div class="alert alert-info">Сохранение...</div>';
+
+            try {
+                const updateData = {
+                    name,
+                    description,
+                    ...window.currentWorkspaceCoords
+                };
+
+                const resp = await fetch(`/api/workspaces/${workspaceId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updateData)
+                });
+
+                if (!resp.ok) throw new Error('Ошибка обновления');
+
+                await fetch('/api/reload-data', { method: 'POST' });
+                loadWorkspacesList();
+
+                resultDiv.innerHTML = '<div class="alert alert-success">✅ Зона обновлена!</div>';
+                setTimeout(() => closeEditWorkspaceModal(), 1500);
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-error">Ошибка: ${error.message}</div>`;
+            }
+        });
+
+        async function deleteWorkspaceFromEdit() {
+            const workspaceId = document.getElementById('editWorkspaceId').value;
+            await deleteWorkspace(workspaceId);
+            closeEditWorkspaceModal();
+        }
+
+        async function deleteWorkspace(workspaceId) {
+            if (!confirm('Удалить эту зону?')) return;
+
+            try {
+                const resp = await fetch(`/api/workspaces/${workspaceId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!resp.ok) throw new Error('Ошибка удаления');
+
+                await fetch('/api/reload-data', { method: 'POST' });
+                loadWorkspacesList();
+                alert('✅ Зона удалена');
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            }
+        }
+
+        async function loadWorkspacesForSelect(selectId, selectedId = null) {
+            try {
+                const response = await fetch('/api/workspaces');
+                const workspaces = await response.json();
+
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Не привязан</option>';
+
+                workspaces.forEach(ws => {
+                    const option = document.createElement('option');
+                    option.value = ws.id;
+                    option.textContent = ws.name;
+                    if (ws.id === selectedId) option.selected = true;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Ошибка:', error);
+            }
+        }
+
+        function formatDuration(minutes) {
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            return `${hours}ч ${mins}м`;
+        }
+
+        window.onclick = function (event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        }
+
+        loadEmployees();
+        setInterval(loadEmployees, 10000);
+    </script>
+</body>
+</html>
